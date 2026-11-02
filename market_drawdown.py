@@ -215,23 +215,31 @@ def build_report(rows):
 </main></body></html>"""
 
 
-def main():
-    print("Fetching market data...")
+def fetch_all(verbose=True):
+    """Fetch every index. Returns rows of (region, name, ticker, code, data, error)."""
+    if verbose:
+        print("Fetching market data...")
     rows = []
-    for region, name, ticker, flag in INDICES:
+    for region, name, ticker, code in INDICES:
         try:
             d = check(ticker)
-            rows.append((region, name, ticker, flag, d, None))
-            print(f"  {name:<20} -{d['pct_down']:.2f}%")
+            rows.append((region, name, ticker, code, d, None))
+            if verbose:
+                print(f"  {name:<20} -{d['pct_down']:.2f}%")
         except Exception as e:
-            rows.append((region, name, ticker, flag, None, e))
-            print(f"  {name:<20} could not fetch data ({e})")
+            rows.append((region, name, ticker, code, None, e))
+            if verbose:
+                print(f"  {name:<20} could not fetch data ({e})")
+    return rows
+
+
+def main():
+    rows = fetch_all()
     REPORT_FILE.write_text(build_report(rows), encoding="utf-8")
     print(f"\nOpening {REPORT_FILE}")
     if not os.environ.get("NO_BROWSER"):
         webbrowser.open(REPORT_FILE.resolve().as_uri())
     return 0 if any(r[4] for r in rows) else 1
-
 
 if __name__ == "__main__":
     sys.exit(main())
