@@ -1,13 +1,11 @@
 name: Daily market email
 
+# Triggered every day at 3 PM Toronto time by cron-job.org, which calls the
+# GitHub "workflow dispatch" API (see README). GitHub's own schedule is not
+# used because free-tier scheduled runs can start late or be skipped.
+# You can also send one by hand with the "Run workflow" button.
 on:
-  schedule:
-    # GitHub cron runs in UTC. 3 PM Toronto is 19:00 UTC in summer (EDT)
-    # and 20:00 UTC in winter (EST), so both are scheduled and the
-    # "Check send time" step lets only the right one through.
-    - cron: "0 19 * * *"
-    - cron: "0 20 * * *"
-  workflow_dispatch: # "Run workflow" button for a manual send
+  workflow_dispatch:
 
 env:
   REPORT_TZ: America/Toronto
@@ -16,31 +14,16 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
-      - name: Check send time
-        id: gate
-        run: |
-          offset=$(TZ="$REPORT_TZ" date +%z)
-          send=false
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then send=true; fi
-          if [ "${{ github.event.schedule }}" = "0 19 * * *" ] && [ "$offset" = "-0400" ]; then send=true; fi
-          if [ "${{ github.event.schedule }}" = "0 20 * * *" ] && [ "$offset" = "-0500" ]; then send=true; fi
-          echo "UTC offset in $REPORT_TZ is $offset, send=$send"
-          echo "send=$send" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
-        if: steps.gate.outputs.send == 'true'
 
       - uses: actions/setup-python@v5
-        if: steps.gate.outputs.send == 'true'
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        if: steps.gate.outputs.send == 'true'
         run: pip install -r requirements.txt
 
       - name: Send email
-        if: steps.gate.outputs.send == 'true'
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
