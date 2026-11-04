@@ -18,6 +18,7 @@ import smtplib
 import sys
 from datetime import datetime
 from email.message import EmailMessage
+from email.utils import make_msgid
 from zoneinfo import ZoneInfo
 
 from market_drawdown import GEOGRAPHIES, GEO_OF, build_report, fetch_all, status
@@ -33,7 +34,18 @@ COLORS = {
 TD = "padding:8px 10px;border-bottom:1px solid #e4e7ec;"
 
 
-def email_html(rows, now):
+def chart_png(rows):
+    """The 1-year return chart as PNG bytes, or None if it can't be drawn.
+    A chart problem should never stop the email from going out."""
+    try:
+        from return_chart import return_chart_png
+        return return_chart_png(rows)
+    except Exception as exc:
+        print(f"Could not draw the 1-year return chart ({exc}); sending without it.")
+        return None
+
+
+def email_html(rows, now, chart_cid=None):
     e = html.escape
     parts = [
         '<div style="font-family:Segoe UI,Arial,sans-serif;color:#1b1f24;max-width:640px">',
@@ -81,6 +93,12 @@ def email_html(rows, now):
                 f'<td style="{TD}text-align:right">{d["high_date"]:%d %b %Y}</td></tr>'
             )
         parts.append("</table>")
+    if chart_cid:
+        parts.append(
+            '<h3 style="margin:24px 0 6px">1-year return</h3>'
+            f'<img src="cid:{chart_cid[1:-1]}" width="640" alt="1-year return chart for each index" '
+            'style="display:block;width:100%;max-width:640px;height:auto;border:0">'
+        )
     parts.append(
         '<p style="margin-top:20px;color:#667085;font-size:12px">The 52-week high is the highest intraday '
         "price over the past year. The 1-year return is the price change from the close one year ago "
@@ -122,7 +140,12 @@ def main():
     msg["From"] = os.environ["SMTP_USER"]
     msg["To"] = ", ".join(a.strip() for a in os.environ["EMAIL_TO"].split(",") if a.strip())
     msg.set_content(email_text(rows))
-    msg.add_alternative(email_html(rows, now), subtype="html")
+    png = chart_png(rows)
+    cid = make_msgid(domain="market-checker") if png else None
+    msg.add_alternative(email_html(rows, now, cid), subtype="html")
+    if png:
+        # Attach the chart to the HTML part so it shows inline (Gmail, Yahoo, Outlook).
+        msg.get_payload()[1].add_related(png, maintype="image", subtype="png", cid=cid, filename="1yr-return.png")
     msg.add_attachment(
         build_report(rows).encode("utf-8"), maintype="text", subtype="html", filename="market_report.html"
     )
