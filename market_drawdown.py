@@ -53,6 +53,7 @@ def check(ticker):
     high_date = hist["High"].idxmax().date()
     current = float(hist["Close"].iloc[-1])
     prev = float(hist["Close"].iloc[-2]) if len(hist) > 1 else current
+    year_ago = float(hist["Close"].iloc[0])
     return {
         "current": current,
         "high": high,
@@ -60,6 +61,8 @@ def check(ticker):
         "as_of": hist.index[-1].date(),
         "pct_down": max(0.0, (high - current) / high * 100),
         "day_change": (current - prev) / prev * 100 if prev else 0.0,
+        "year_return": (current - year_ago) / year_ago * 100 if year_ago else 0.0,
+        "year_ago_date": hist.index[0].date(),
         "closes": [float(c) for c in hist["Close"].tolist()],
     }
 
@@ -104,6 +107,8 @@ def card(region, name, flag, d=None, err=None):
     bar = min(d["pct_down"], 30) / 30 * 100
     dc = d["day_change"]
     dcls = "up" if dc >= 0 else "down"
+    yr = d["year_return"]
+    ycls = "up" if yr >= 0 else "down"
     big = f'&minus;{d["pct_down"]:.2f}%'
     return f"""
 <article class="card {cls}">
@@ -118,6 +123,7 @@ def card(region, name, flag, d=None, err=None):
   {sparkline(d["closes"], d["high"])}
   <dl>
     <div><dt>Current</dt><dd>{d["current"]:,.2f} <small class="{dcls}">{dc:+.2f}%</small></dd></div>
+    <div><dt>1-yr return</dt><dd class="{ycls}" title="Since {d["year_ago_date"]:%d %b %Y}">{yr:+.2f}%</dd></div>
     <div><dt>52-wk high</dt><dd>{d["high"]:,.2f}</dd></div>
     <div><dt>High on</dt><dd>{d["high_date"]:%d %b %Y}</dd></div>
     <div><dt>As of</dt><dd>{d["as_of"]:%d %b %Y}</dd></div>
@@ -161,7 +167,7 @@ border:1px solid var(--c);border-radius:999px;padding:2px 9px;white-space:nowrap
 dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0 0}
 dl div{min-width:0}dt{color:var(--muted);font-size:12px}
 dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
-small.up{color:var(--green)}small.down{color:var(--red)}
+small.up,dd.up{color:var(--green)}small.down,dd.down{color:var(--red)}
 .err{color:var(--muted)}
 .geo{margin-top:28px}.geo h3{font-size:18px;margin:0 0 12px;display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}.geo h3 span{font-size:14px;font-weight:500;color:var(--muted)}
 .legend{margin-top:24px;color:var(--muted);font-size:13px}
@@ -211,7 +217,7 @@ def build_report(rows):
 <i style="background:var(--amber)"></i>Dip (5&ndash;10%)
 <i style="background:var(--orange)"></i>Correction (10&ndash;20%)
 <i style="background:var(--red)"></i>Bear (20%+).
-&ldquo;Current&rdquo; is the latest price (live during market hours, otherwise last close); the 52-week high is the highest intraday price over the past year (dashed line on the chart).</p>
+&ldquo;Current&rdquo; is the latest price (live during market hours, otherwise last close); the 52-week high is the highest intraday price over the past year (dashed line on the chart); the 1-year return is the price change from the close one year ago (index level only, dividends not included).</p>
 </main></body></html>"""
 
 
@@ -225,7 +231,7 @@ def fetch_all(verbose=True):
             d = check(ticker)
             rows.append((region, name, ticker, code, d, None))
             if verbose:
-                print(f"  {name:<20} -{d['pct_down']:.2f}%")
+                print(f"  {name:<20} -{d['pct_down']:.2f}% from high   1-yr {d['year_return']:+.2f}%")
         except Exception as e:
             rows.append((region, name, ticker, code, None, e))
             if verbose:
