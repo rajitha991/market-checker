@@ -53,25 +53,29 @@ def email_html(rows, now):
         parts.append(
             '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;'
             'table-layout:fixed;font-size:14px">'
-            f'<tr style="color:#667085;text-align:left"><th width="30%" style="{TD}">Index</th>'
-            f'<th width="20%" style="{TD}text-align:right">Down from high</th>'
-            f'<th width="16%" style="{TD}text-align:right">Current</th>'
-            f'<th width="16%" style="{TD}text-align:right">52-wk high</th>'
-            f'<th width="18%" style="{TD}text-align:right">High on</th></tr>'
+            f'<tr style="color:#667085;text-align:left"><th width="25%" style="{TD}">Index</th>'
+            f'<th width="18%" style="{TD}text-align:right">Down from high</th>'
+            f'<th width="14%" style="{TD}text-align:right">1-yr return</th>'
+            f'<th width="14%" style="{TD}text-align:right">Current</th>'
+            f'<th width="14%" style="{TD}text-align:right">52-wk high</th>'
+            f'<th width="15%" style="{TD}text-align:right">High on</th></tr>'
         )
         for region, name, _t, _c, d, err in grp:
             if err:
                 parts.append(
                     f'<tr><td style="{TD}"><b>{e(name)}</b><br><span style="color:#667085">{e(region)}</span></td>'
-                    f'<td colspan="4" style="{TD}color:#667085">Could not fetch data</td></tr>'
+                    f'<td colspan="5" style="{TD}color:#667085">Could not fetch data</td></tr>'
                 )
                 continue
             cls, label = status(d["pct_down"])
             c = COLORS[cls]
+            yr = d["year_return"]
+            yc = "#16a34a" if yr >= 0 else "#dc2626"
             parts.append(
                 f'<tr><td style="{TD}"><b>{e(name)}</b><br><span style="color:#667085">{e(region)}</span></td>'
                 f'<td style="{TD}text-align:right;color:{c};font-weight:bold;font-size:16px">'
                 f'&minus;{d["pct_down"]:.2f}%<br><span style="font-size:12px;font-weight:normal">{label}</span></td>'
+                f'<td style="{TD}text-align:right;color:{yc};font-weight:bold">{yr:+.2f}%</td>'
                 f'<td style="{TD}text-align:right">{d["current"]:,.2f}</td>'
                 f'<td style="{TD}text-align:right">{d["high"]:,.2f}</td>'
                 f'<td style="{TD}text-align:right">{d["high_date"]:%d %b %Y}</td></tr>'
@@ -79,7 +83,8 @@ def email_html(rows, now):
         parts.append("</table>")
     parts.append(
         '<p style="margin-top:20px;color:#667085;font-size:12px">The 52-week high is the highest intraday '
-        "price over the past year. Open the attached market_report.html for charts.</p></div>"
+        "price over the past year. The 1-year return is the price change from the close one year ago "
+        "(index level only, dividends not included). Open the attached market_report.html for charts.</p></div>"
     )
     return "".join(parts)
 
@@ -91,8 +96,11 @@ def email_text(rows):
         for region, name, _t, _c, d, err in rows:
             if GEO_OF[_t] != geo:
                 continue
-            lines.append(f"  {name:<20} " + ("could not fetch data" if err else f"-{d['pct_down']:.2f}%"))
-    return "Market drawdown from 52-week high\n" + "\n".join(lines)
+            lines.append(f"  {name:<20} " + (
+                "could not fetch data" if err
+                else f"-{d['pct_down']:.2f}% from high   1-yr {d['year_return']:+.2f}%"
+            ))
+    return "Market drawdown from 52-week high, with 1-year return\n" + "\n".join(lines)
 
 
 def main():
