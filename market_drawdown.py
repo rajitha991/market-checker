@@ -64,6 +64,7 @@ def check(ticker):
         "year_return": (current - year_ago) / year_ago * 100 if year_ago else 0.0,
         "year_ago_date": hist.index[0].date(),
         "closes": [float(c) for c in hist["Close"].tolist()],
+        "dates": [ts.date() for ts in hist.index],
     }
 
 
