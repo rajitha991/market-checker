@@ -1,6 +1,6 @@
 name: Daily market email
 
-# Triggered every day at 3 PM Toronto time by cron-job.org, which calls the
+# Triggered every day at 4 PM Toronto time by cron-job.org, which calls the
 # GitHub "workflow dispatch" API (see README). GitHub's own schedule is not
 # used because free-tier scheduled runs can start late or be skipped.
 # You can also send one by hand with the "Run workflow" button.
