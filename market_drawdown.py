@@ -232,7 +232,7 @@ def fetch_all(verbose=True):
             d = check(ticker)
             rows.append((region, name, ticker, code, d, None))
             if verbose:
-                print(f"  {name:<20} -{d['pct_down']:.2f}% from high   1-yr {d['year_return']:+.2f}%")
+                print(f"  {name:<20} -{d['pct_down']:.2f}% from high   today {d['day_change']:+.2f}%   1-yr {d['year_return']:+.2f}%")
         except Exception as e:
             rows.append((region, name, ticker, code, None, e))
             if verbose:

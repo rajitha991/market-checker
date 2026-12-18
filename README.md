@@ -18,7 +18,7 @@ To add, remove or regroup markets, edit `INDICES` and `GEOGRAPHIES` at the top o
 
 ## Daily email
 
-`.github/workflows/daily-email.yml` runs `send_email.py`, which emails a summary table grouped by geography with the full report attached as `market_report.html`. [cron-job.org](https://cron-job.org) starts it every day at 3 PM Toronto time by calling GitHub's API. GitHub's own scheduler isn't used because free-tier scheduled runs can start late or be skipped.
+`.github/workflows/daily-email.yml` runs `send_email.py`, which emails a summary table grouped by geography with the full report attached as `market_report.html`. [cron-job.org](https://cron-job.org) starts it every day at 4 PM Toronto time by calling GitHub's API. GitHub's own scheduler isn't used because free-tier scheduled runs can start late or be skipped.
 
 ### Email secrets
 
@@ -37,7 +37,7 @@ To send one by hand, open the Actions tab, pick **Daily market email**, and clic
 1. Create a GitHub fine-grained token at <https://github.com/settings/personal-access-tokens/new>. Under Repository access, pick **Only select repositories** → `market-checker`. Under Permissions, set **Actions** to **Read and write**. Copy the token.
 2. On cron-job.org, create a cron job:
    - **URL:** `https://api.github.com/repos/rajitha991/market-checker/actions/workflows/daily-email.yml/dispatches`
-   - **Schedule:** every day at 15:00, time zone `America/Toronto`
+   - **Schedule:** every day at 16:00, time zone `America/Toronto`
    - **Advanced → Request method:** `POST`
    - **Advanced → Headers:**
      - `Authorization`: `Bearer <your token>`
